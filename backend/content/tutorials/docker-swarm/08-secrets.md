@@ -4,7 +4,7 @@ title: Create the secrets
 
 Passwords must not be written in compose files or environment variables (they would be visible in `docker inspect`). Swarm **secrets** are stored encrypted in the Raft log and delivered **only to the services that request them**, mounted as in-memory files under `/run/secrets/`.
 
-On `manager1`:
+On `{{manager}}`:
 
 ```bash
 head -c 24 /dev/urandom | base64 | tr -d '\n' | docker secret create db_password -

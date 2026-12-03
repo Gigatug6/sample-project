@@ -4,7 +4,7 @@ title: Install Docker Engine and clone the VMs
 
 ## 1. Install Docker from the official repository
 
-Run as root on `manager1` (the template VM):
+Run as root (`su -`) on `{{manager}}`, the template VM:
 
 ```bash
 apt update
@@ -33,52 +33,65 @@ docker version
 docker run --rm hello-world
 ```
 
-Also install `git` (handy later) and `rsync`:
+Also install `git` and `rsync` (handy later):
 
 ```bash
 apt install -y git rsync
 ```
 
-## 2. Clone the VM twice
+## 2. Take a snapshot (recommended)
 
-1. Shut the VM down: `poweroff`.
-2. In VirtualBox, right-click `manager1` → **Clone** → name it `worker1`. Choose **Full clone** and set *MAC Address Policy* to **Generate new MAC addresses for all network adapters**.
-3. Repeat to create `worker2`.
+Before cloning, shut the VM down (`poweroff`) and take a VirtualBox **snapshot** named, for example, `docker-installed`. It is your way back if a later experiment breaks the VM.
 
-## 3. Make each clone unique
+## 3. Clone the VM
 
-Boot each clone **one at a time** (they still share `192.168.56.11` until you change it). On the console of each clone, run as root. Example for `worker1`:
+For each of `{{worker1}}`, `{{worker2}}` (and `{{worker3}}`, `{{worker4}}` if you want five nodes): right-click `{{manager}}` → **Clone** → **Full clone**, and set *MAC Address Policy* to **Generate new MAC addresses for all network adapters**.
+
+## 4. Make each clone unique
+
+Boot each clone **one at a time**: until you change it, a clone has the same IP as `{{manager}}` (`{{manager_ip}}`). Log in on the VirtualBox console and run as root. Example for `{{worker1}}`:
 
 ```bash
-hostnamectl set-hostname worker1
-sed -i 's/192.168.56.11/192.168.56.12/' /etc/network/interfaces.d/enp0s8
+hostnamectl set-hostname {{worker1}}
+sed -i 's/{{manager_ip}}/{{worker1_ip}}/' /etc/network/interfaces
 
 # New unique machine id (a copied one would be duplicated)
 rm -f /etc/machine-id /var/lib/dbus/machine-id
 systemd-machine-id-setup
 
+# New SSH host keys (the clone would otherwise share {{manager}}'s identity)
+rm -f /etc/ssh/ssh_host_*
+dpkg-reconfigure openssh-server
+
 reboot
 ```
 
-For `worker2` use the name `worker2` and `192.168.56.13`.
+| VM | Hostname | IP to put in `/etc/network/interfaces` |
+| --- | --- | --- |
+| `{{worker1}}` | `{{worker1}}` | `{{worker1_ip}}` |
+| `{{worker2}}` | `{{worker2}}` | `{{worker2_ip}}` |
+| `{{worker3}}` | `{{worker3}}` | `{{worker3_ip}}` |
+| `{{worker4}}` | `{{worker4}}` | `{{worker4_ip}}` |
 
-Finally, on **all three** VMs, make names resolvable:
+Finally, on **all** VMs, make names resolvable (adapt to the VMs you created):
 
 ```bash
 cat >> /etc/hosts <<'EOF'
-192.168.56.11 manager1
-192.168.56.12 worker1
-192.168.56.13 worker2
+{{manager_ip}} {{manager}}
+{{worker1_ip}} {{worker1}}
+{{worker2_ip}} {{worker2}}
+{{worker3_ip}} {{worker3}}
+{{worker4_ip}} {{worker4}}
 EOF
 ```
 
 ## Verify
 
-From `manager1`:
+From `{{manager}}`:
 
 ```bash
-ping -c 2 worker1
-ping -c 2 worker2
+ping -c 2 {{worker1}}
+ping -c 2 {{worker2}}
 ```
 
-Both must answer, and `hostname` must print a different name on each VM.
+Each must answer, `hostname` must print a different name on every VM, and from your computer `ssh -p {{ssh_port_worker1}} {{ssh_user}}@127.0.0.1` must reach `{{worker1}}`.

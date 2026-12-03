@@ -1,50 +1,101 @@
 ---
-title: Prepare the VirtualBox VMs
+title: Configure VirtualBox and create the template VM
 ---
 
-You will create **one** VM, prepare it, and clone it twice. This saves a lot of repetition.
+You will create the network, then **one** template VM, install Docker on it (next step) and clone it. This avoids repeating the installation five times.
 
-## 1. Create the host-only network
+## 1. Create the NAT Network
 
-In VirtualBox: **File → Tools → Network Manager → Host-only Networks → Create**. Use `192.168.56.1/24` and **disable the DHCP server** (we use static IPs).
+In VirtualBox: **Tools → Network → NAT Networks → Create**, then edit it:
 
-## 2. Create the template VM
+| Setting | Value |
+| --- | --- |
+| Name | `Swarm-NAT` |
+| IPv4 prefix | `{{subnet}}` |
+| Enable DHCP | **off** (we use static IPs) |
 
-1. New VM named `manager1`, type *Linux / Debian (64-bit)*, 2048 MB RAM, 2 CPUs, 15 GB disk.
-2. **Settings → Network**:
-   - Adapter 1: **NAT** (Internet access).
-   - Adapter 2: **Host-only Adapter**, attached to the network created above.
-3. Install Debian from the netinst ISO. Choose only **SSH server** and **standard system utilities** (no desktop environment).
+A *NAT Network* (not plain "NAT") is what lets the VMs talk to each other **and** reach the Internet. Each VM keeps its own address, which is what Swarm needs.
 
-## 3. Give the VM a static IP on the host-only adapter
+## 2. Add the port forwarding rules
 
-Log in as root (or `su -`) and list the interfaces:
+Select the network → **Port Forwarding** → add these **TCP** rules, always with host IP `127.0.0.1` (so nothing is exposed to your LAN):
+
+| Name | Host port | Guest IP | Guest port |
+| --- | --- | --- | --- |
+| `ssh1` | {{ssh_port_manager}} | `{{manager_ip}}` | 22 |
+| `ssh2` | {{ssh_port_worker1}} | `{{worker1_ip}}` | 22 |
+| `ssh3` | {{ssh_port_worker2}} | `{{worker2_ip}}` | 22 |
+| `ssh4` | {{ssh_port_worker3}} | `{{worker3_ip}}` | 22 |
+| `ssh5` | {{ssh_port_worker4}} | `{{worker4_ip}}` | 22 |
+| `web` | {{web_port}} | `{{manager_ip}}` | 80 |
+
+Optional but useful for the failure tests, so the site stays reachable from your browser when `{{manager}}` is not the node you query:
+
+| Name | Host port | Guest IP | Guest port |
+| --- | --- | --- | --- |
+| `web2` | {{web_port_worker1}} | `{{worker1_ip}}` | 80 |
+| `web3` | {{web_port_worker2}} | `{{worker2_ip}}` | 80 |
+
+The guest port of the web rules is **80**: that is the port the `frontend` service publishes (see `deploy/swarm/stack.yml`).
+
+## 3. Create the template VM
+
+1. New VM named `{{manager}}`, type *Linux / Debian (64-bit)*, ISO `debian-12.x-amd64-netinst.iso`.
+2. 2048 MB RAM, **2 CPUs**, 20 GB VDI disk. Graphics: VMSVGA (a console is enough).
+3. **Settings → Network → Adapter 1**: *Attached to* **NAT Network**, *Name* `Swarm-NAT`. One adapter is enough.
+4. Install Debian. In the installer:
+   - Network: DHCP is disabled, so autoconfiguration fails. Choose **manual** configuration: IP `{{manager_ip}}`, netmask `255.255.255.0`, gateway `{{gateway}}`, DNS `1.1.1.1`.
+   - Create a normal user and set a root password (admin commands run as root with `su -`).
+   - Software selection: only **SSH server** and **standard system utilities**, no desktop.
+
+## 4. Check the static IP and DNS
+
+If the installer did not leave you with a working static configuration, edit `/etc/network/interfaces` as root. First find the interface name:
 
 ```bash
 ip -br a
 ```
 
-You should see two interfaces, typically `enp0s3` (NAT, gets `10.0.2.15` by DHCP) and `enp0s8` (host-only, no IP yet). Adjust the names below if yours differ.
+It is usually `enp0s3`. Replace the existing `allow-hotplug`/`iface ... dhcp` lines for it with:
+
+```text
+auto enp0s3
+iface enp0s3 inet static
+    address {{manager_ip}}/24
+    gateway {{gateway}}
+```
+
+Set the DNS servers:
 
 ```bash
-cat > /etc/network/interfaces.d/enp0s8 <<'EOF'
-auto enp0s8
-iface enp0s8 inet static
-    address 192.168.56.11/24
+cat > /etc/resolv.conf <<'EOF'
+nameserver 1.1.1.1
+nameserver 8.8.8.8
 EOF
 systemctl restart networking
-ip -br a
 ```
 
-Check that `enp0s8` now has `192.168.56.11/24`. From your computer, `ping 192.168.56.11` must answer. You can now work through SSH, which makes copy/paste easy:
+Verify:
 
 ```bash
-ssh root@192.168.56.11
+ip -br a              # {{manager_ip}}/24
+ping -c 2 {{gateway}}
+ping -c 2 deb.debian.org
 ```
 
-> If root SSH login is refused, log in with your normal user and use `su -`.
+## 5. Connect with SSH from your computer
 
-## 4. Check the clock
+Thanks to the forwarding rule, from the machine running VirtualBox:
+
+```bash
+ssh -p {{ssh_port_manager}} {{ssh_user}}@127.0.0.1
+```
+
+Then `su -` for root. Working over SSH gives you copy/paste.
+
+> Keep SSH root login **disabled** (the Debian default is key-only for root). Use your normal user and `su -`. If you enabled `PermitRootLogin` with a password for a lab, set it back to `prohibit-password` afterwards.
+
+## 6. Check the clock
 
 Swarm uses TLS certificates, so VM clocks must be reasonably accurate:
 
@@ -54,9 +105,9 @@ timedatectl
 
 `System clock synchronized: yes` is what you want. If not: `apt install -y systemd-timesyncd`.
 
-## 5. Ports used by Swarm
+## 7. Ports used by Swarm
 
-Debian has no firewall enabled by default, so nothing to do. If you enabled one, Swarm needs:
+Debian has no firewall enabled by default, and all VMs share one private network, so nothing to do. If you enabled one, Swarm needs:
 
 | Port | Protocol | Purpose |
 | --- | --- | --- |

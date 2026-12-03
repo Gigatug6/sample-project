@@ -2,3 +2,116 @@ title: Build a Docker Swarm cluster on Debian VMs
 summary: Create three VirtualBox Debian VMs, form a Docker Swarm cluster and deploy this very website on it with replicas, secrets, rolling updates and failure recovery.
 category: Docker
 position: 1
+variables:
+  - key: manager
+    label: Manager hostname
+    type: hostname
+    default: docker1
+    group: Cluster nodes
+  - key: manager_ip
+    label: Manager IP address
+    type: ip
+    default: 192.168.100.3
+    group: Cluster nodes
+  - key: worker1
+    label: Worker 1 hostname (database)
+    type: hostname
+    default: docker2
+    group: Cluster nodes
+  - key: worker1_ip
+    label: Worker 1 IP address (database)
+    type: ip
+    default: 192.168.100.4
+    group: Cluster nodes
+  - key: worker2
+    label: Worker 2 hostname
+    type: hostname
+    default: docker3
+    group: Cluster nodes
+  - key: worker2_ip
+    label: Worker 2 IP address
+    type: ip
+    default: 192.168.100.5
+    group: Cluster nodes
+  - key: worker3
+    label: Worker 3 hostname (optional)
+    type: hostname
+    default: docker4
+    group: Cluster nodes
+  - key: worker3_ip
+    label: Worker 3 IP address (optional)
+    type: ip
+    default: 192.168.100.6
+    group: Cluster nodes
+  - key: worker4
+    label: Worker 4 hostname (optional)
+    type: hostname
+    default: docker5
+    group: Cluster nodes
+  - key: worker4_ip
+    label: Worker 4 IP address (optional)
+    type: ip
+    default: 192.168.100.7
+    group: Cluster nodes
+  - key: subnet
+    label: NAT Network range
+    type: cidr
+    default: 192.168.100.0/24
+    group: Network
+  - key: gateway
+    label: NAT Network gateway
+    type: ip
+    default: 192.168.100.1
+    group: Network
+  - key: ssh_user
+    label: SSH user on the VMs
+    type: username
+    default: user
+    group: Access from your computer
+    description: The normal user created during the Debian installation.
+  - key: ssh_port_manager
+    label: SSH port forwarded to the manager
+    type: port
+    default: 2201
+    group: Access from your computer
+  - key: ssh_port_worker1
+    label: SSH port forwarded to worker 1
+    type: port
+    default: 2202
+    group: Access from your computer
+  - key: ssh_port_worker2
+    label: SSH port forwarded to worker 2
+    type: port
+    default: 2203
+    group: Access from your computer
+  - key: ssh_port_worker3
+    label: SSH port forwarded to worker 3
+    type: port
+    default: 2204
+    group: Access from your computer
+  - key: ssh_port_worker4
+    label: SSH port forwarded to worker 4
+    type: port
+    default: 2205
+    group: Access from your computer
+  - key: web_port
+    label: Website port forwarded to the manager
+    type: port
+    default: 8080
+    group: Access from your computer
+  - key: web_port_worker1
+    label: Website port forwarded to worker 1 (optional)
+    type: port
+    default: 8082
+    group: Access from your computer
+  - key: web_port_worker2
+    label: Website port forwarded to worker 2 (optional)
+    type: port
+    default: 8083
+    group: Access from your computer
+  - key: repo_url
+    label: Git repository URL of the project
+    type: text
+    default: https://github.com/your-user/sample-project.git
+    group: Project
+    description: Used to clone and update the project on the manager. Must be reachable from the VMs.

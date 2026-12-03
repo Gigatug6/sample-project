@@ -37,6 +37,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
+  put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
+  delete: <T>(path: string) => request<T>('DELETE', path),
 }
 
 // ---- Types shared with the backend JSON ----
@@ -47,12 +49,25 @@ export interface User {
   createdAt: string
 }
 
+/** A value the reader can customise; referenced as {{key}} in tutorial text. */
+export interface TutorialVariable {
+  key: string
+  label: string
+  type: VariableType
+  default: string
+  group: string
+  description: string
+}
+
+export type VariableType = 'hostname' | 'ip' | 'cidr' | 'port' | 'username' | 'text'
+
 export interface TutorialSummary {
   slug: string
   title: string
   summary: string
   category: string
   stepCount: number
+  variables: TutorialVariable[]
 }
 
 export interface TutorialStep {

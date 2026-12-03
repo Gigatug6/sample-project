@@ -21,19 +21,21 @@ type Step struct {
 
 // Tutorial is a parsed tutorial directory.
 type Tutorial struct {
-	Slug     string
-	Title    string
-	Summary  string
-	Category string
-	Position int
-	Steps    []Step
+	Slug      string
+	Title     string
+	Summary   string
+	Category  string
+	Position  int
+	Variables []Variable
+	Steps     []Step
 }
 
 type metaFile struct {
-	Title    string `yaml:"title"`
-	Summary  string `yaml:"summary"`
-	Category string `yaml:"category"`
-	Position int    `yaml:"position"`
+	Title     string     `yaml:"title"`
+	Summary   string     `yaml:"summary"`
+	Category  string     `yaml:"category"`
+	Position  int        `yaml:"position"`
+	Variables []Variable `yaml:"variables"`
 }
 
 type stepFront struct {
@@ -83,7 +85,14 @@ func loadTutorial(fsys fs.FS, dir, slug string) (Tutorial, error) {
 		return Tutorial{}, fmt.Errorf("no step files (*.md) found")
 	}
 
-	t := Tutorial{Slug: slug, Title: meta.Title, Summary: meta.Summary, Category: meta.Category, Position: meta.Position}
+	if err := validateVariables(meta.Variables); err != nil {
+		return Tutorial{}, fmt.Errorf("tutorial.yml: %w", err)
+	}
+
+	t := Tutorial{
+		Slug: slug, Title: meta.Title, Summary: meta.Summary, Category: meta.Category,
+		Position: meta.Position, Variables: meta.Variables,
+	}
 	for i, f := range files {
 		data, err := fs.ReadFile(fsys, f)
 		if err != nil {
@@ -95,6 +104,9 @@ func loadTutorial(fsys fs.FS, dir, slug string) (Tutorial, error) {
 		}
 		if front.Title == "" {
 			return Tutorial{}, fmt.Errorf("%s: front matter title is required", path.Base(f))
+		}
+		if err := checkPlaceholders(front.Title+"\n"+body, meta.Variables); err != nil {
+			return Tutorial{}, fmt.Errorf("%s: %w", path.Base(f), err)
 		}
 		t.Steps = append(t.Steps, Step{Position: i + 1, Title: front.Title, BodyMD: body})
 	}

@@ -17,6 +17,7 @@ const router = createRouter({
       name: 'tutorial',
       component: () => import('../views/TutorialView.vue'),
     },
+    { path: '/preferences', name: 'preferences', component: () => import('../views/PreferencesView.vue') },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('../views/NotFoundView.vue') },
   ],
   scrollBehavior: () => ({ top: 0 }),

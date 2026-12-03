@@ -2,7 +2,7 @@
 title: Build and push the images
 ---
 
-On `manager1`, in `/root/project`:
+On `{{manager}}`, in `/root/project`:
 
 ## 1. Build the production images
 
@@ -33,10 +33,10 @@ Expected: both repositories are listed, and the backend has the tag `1.0`.
 
 ## 3. Check that a worker can pull
 
-On `worker2`:
+On `{{worker2}}`:
 
 ```bash
 docker pull 127.0.0.1:5000/tutorials-backend:1.0
 ```
 
-This works because `127.0.0.1:5000` on `worker2` is forwarded by the routing mesh to the registry on `manager1`. Swarm will do exactly this when it schedules tasks on workers.
+This works because `127.0.0.1:5000` on `{{worker2}}` is forwarded by the routing mesh to the registry on `{{manager}}`. Swarm will do exactly this when it schedules tasks on workers.

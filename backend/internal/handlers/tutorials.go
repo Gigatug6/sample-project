@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -14,6 +15,8 @@ type tutorialSummary struct {
 	Summary   string `json:"summary"`
 	Category  string `json:"category"`
 	StepCount int    `json:"stepCount"`
+	// Variables the reader can customise; values live in a browser cookie.
+	Variables json.RawMessage `json:"variables"`
 }
 
 type stepResponse struct {
@@ -30,7 +33,7 @@ type tutorialDetail struct {
 // ListTutorials returns all tutorials ordered by position.
 func (a *API) ListTutorials(w http.ResponseWriter, r *http.Request) {
 	rows, err := a.DB.Query(r.Context(), `
-		SELECT t.slug, t.title, t.summary, t.category, count(s.id)
+		SELECT t.slug, t.title, t.summary, t.category, count(s.id), t.variables
 		FROM tutorials t LEFT JOIN tutorial_steps s ON s.tutorial_id = t.id
 		GROUP BY t.id ORDER BY t.position, t.title`)
 	if err != nil {
@@ -42,7 +45,7 @@ func (a *API) ListTutorials(w http.ResponseWriter, r *http.Request) {
 	list := []tutorialSummary{}
 	for rows.Next() {
 		var t tutorialSummary
-		if err := rows.Scan(&t.Slug, &t.Title, &t.Summary, &t.Category, &t.StepCount); err != nil {
+		if err := rows.Scan(&t.Slug, &t.Title, &t.Summary, &t.Category, &t.StepCount, &t.Variables); err != nil {
 			writeError(w, http.StatusInternalServerError, "could not load tutorials")
 			return
 		}
@@ -62,8 +65,8 @@ func (a *API) GetTutorial(w http.ResponseWriter, r *http.Request) {
 	var id int
 	var t tutorialDetail
 	err := a.DB.QueryRow(r.Context(),
-		`SELECT id, slug, title, summary, category FROM tutorials WHERE slug = $1`, slug).
-		Scan(&id, &t.Slug, &t.Title, &t.Summary, &t.Category)
+		`SELECT id, slug, title, summary, category, variables FROM tutorials WHERE slug = $1`, slug).
+		Scan(&id, &t.Slug, &t.Title, &t.Summary, &t.Category, &t.Variables)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "tutorial not found")
 		return

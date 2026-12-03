@@ -6,22 +6,39 @@ All nodes must be able to download the application images. Instead of using a pu
 
 ## 1. Put the project on the manager
 
-Copy the project to `manager1`. From your computer (use PowerShell on Windows, a terminal on Linux/macOS), at the root of the project:
+The project goes in `/root/project` on `{{manager}}`. Prefer **Git**: later, shipping an update is just a `git pull` (see the "Scale, ship an update from Git and roll back" step).
+
+### Option A: clone from Git (recommended)
+
+On `{{manager}}`, as root:
 
 ```bash
-tar --exclude=node_modules --exclude=.git --exclude=.env -czf project.tgz .
-scp project.tgz root@192.168.56.11:/root/
-```
-
-Then on `manager1`:
-
-```bash
-mkdir -p /root/project && tar -xzf /root/project.tgz -C /root/project
+git clone {{repo_url}} /root/project
 cd /root/project
 ls
 ```
 
-You can use `git clone` instead if you pushed the project to a Git server.
+This needs a repository the VM can reach (a public repository, or one with a deploy key). Change the URL on the *Preferences* page.
+
+### Option B: copy an archive (no Git server)
+
+Your computer reaches `{{manager}}` through the forwarded port {{ssh_port_manager}}. From the project root on your computer (PowerShell on Windows, a terminal on Linux/macOS):
+
+```bash
+tar --exclude=node_modules --exclude=.git --exclude=.env -czf project.tgz .
+scp -P {{ssh_port_manager}} project.tgz {{ssh_user}}@127.0.0.1:
+```
+
+(`scp` uses a capital `-P` for the port.) Then on `{{manager}}`, as root:
+
+```bash
+mkdir -p /root/project
+tar -xzf /home/{{ssh_user}}/project.tgz -C /root/project
+cd /root/project
+ls
+```
+
+With this option every update means copying a new archive by hand.
 
 ## 2. Deploy the registry
 

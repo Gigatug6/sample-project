@@ -5,7 +5,7 @@ title: Inspect the cluster and label the database node
 ## 1. Look around
 
 ```bash
-docker node inspect --pretty worker1
+docker node inspect --pretty {{worker1}}
 docker info | grep -A 12 "Swarm:"
 docker network ls
 ```
@@ -22,18 +22,22 @@ placement:
     - node.labels.db == true
 ```
 
-Add the label to `worker1`:
+## 3. Add the label (do not skip this)
+
+Choose one node (here `{{worker1}}`) and label it. Replace the name if you want another node:
 
 ```bash
-docker node update --label-add db=true worker1
+docker node update --label-add db=true {{worker1}}
 ```
 
 Verify:
 
 ```bash
-docker node inspect worker1 --format '{{ .Spec.Labels }}'
+docker node inspect {{worker1}} --format '{{ .Spec.Labels }}'
 ```
 
 Expected: `map[db:true]`.
 
-> Pinning is the simplest way to run a stateful service in Swarm. The trade-off is clear: if `worker1` dies, the database is unavailable until it returns. You will test this in the failure step.
+> **If you skip this step, the stack deploys but the database never starts.** `tutorials_db` stays at `0/1` and the backend keeps failing with `database not reachable`, because no node satisfies the constraint. See the troubleshooting box in the "Deploy the stack" step.
+
+> Pinning is the simplest way to run a stateful service in Swarm. The trade-off is clear: if `{{worker1}}` dies, the database is unavailable until it returns. You will test this in the failure step.

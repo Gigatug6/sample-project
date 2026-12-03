@@ -26,7 +26,16 @@ const md: MarkdownIt = new MarkdownIt({
   },
 })
 
-/** Render Markdown to sanitised HTML. */
-export function renderMarkdown(source: string): string {
-  return DOMPurify.sanitize(md.render(source), { ADD_ATTR: ['type'] })
+// {{key}} placeholders. Go templates such as {{ .Spec.Labels }} or {{.ID}} do not
+// match (no leading space or dot), so they pass through untouched.
+const placeholder = /\{\{([a-z][a-z0-9_]*)\}\}/g
+
+/** Replace {{key}} with the reader's value; unknown keys are left as they are. */
+export function substitute(source: string, values: Record<string, string>): string {
+  return source.replace(placeholder, (match, key: string) => values[key] ?? match)
+}
+
+/** Render Markdown to sanitised HTML, filling in the reader's preferences. */
+export function renderMarkdown(source: string, values: Record<string, string> = {}): string {
+  return DOMPurify.sanitize(md.render(substitute(source, values)), { ADD_ATTR: ['type'] })
 }

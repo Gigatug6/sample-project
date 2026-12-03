@@ -47,6 +47,10 @@ content/tutorials/      tutorial Markdown files, embedded with go:embed
 | POST | `/api/auth/login` | no | Log in (sets the session cookie) |
 | POST | `/api/auth/logout` | no | Clear the cookie |
 | GET | `/api/auth/me` | yes | Current user |
+| GET | `/api/preferences` | yes | Saved preference overrides of the user, `{key: value}` |
+| PUT | `/api/preferences` | yes | Merge `{"values": {key: value}}` (keys must be declared tutorial variables, values must match their type; all-or-nothing) |
+| DELETE | `/api/preferences/{key}` | yes | Reset one preference |
+| DELETE | `/api/preferences` | yes | Reset all preferences |
 | GET | `/api/tutorials` | no | List tutorials (public) |
 | GET | `/api/tutorials/{slug}` | no | One tutorial with all its steps (public) |
 
@@ -70,11 +74,23 @@ content/tutorials/      tutorial Markdown files, embedded with go:embed
 | `COOKIE_SECURE` | `false` | |
 | `PORT` | `8080` | |
 
+## Reader preferences
+
+Tutorials can declare customisable variables (`variables:` in `tutorial.yml`, stored as JSON in `tutorials.variables`). The Preferences page lets readers override them, and the browser applies them when a step is rendered.
+
+- **Anonymous readers:** overrides live in a browser cookie (`tutorial_prefs`) only. Nothing is stored on the server.
+- **Logged-in readers:** overrides are also saved in PostgreSQL (`user_preferences`), so they follow the user across browsers. The cookie stays as a local copy.
+- **Sync:** when a user is known (page load with a session, login, sign-up) the frontend merges cookie and account. The account wins on conflicts; values set while anonymous that the account lacks are uploaded. Later changes are saved to the account in batches (500 ms debounce).
+- **Validation:** the server accepts only keys declared by a tutorial, with values matching the variable's type pattern (`backend/internal/tutorials/variables.go`); the same patterns exist in `frontend/src/preferences.ts`.
+
+See [adding-tutorials.md](adding-tutorials.md#customisable-values-variables-and-preferences).
+
 ## Database schema
 
 - `users(id uuid, email unique lowercase, password_hash, created_at)`
-- `tutorials(id, slug unique, title, summary, category, position, updated_at)`
+- `tutorials(id, slug unique, title, summary, category, position, variables jsonb, updated_at)`
 - `tutorial_steps(id, tutorial_id -> tutorials, position, title, body_md)`
+- `user_preferences(user_id -> users, key, value, updated_at, primary key (user_id, key))`, deleted with the user
 
 ## Production on Docker Swarm
 

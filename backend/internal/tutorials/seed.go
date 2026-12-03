@@ -2,6 +2,7 @@ package tutorials
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -49,15 +50,24 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, root string) erro
 }
 
 func upsert(ctx context.Context, tx pgx.Tx, t Tutorial) error {
+	vars := t.Variables
+	if vars == nil {
+		vars = []Variable{} // store [] rather than null
+	}
+	varsJSON, err := json.Marshal(vars)
+	if err != nil {
+		return err
+	}
+
 	var id int
-	err := tx.QueryRow(ctx, `
-		INSERT INTO tutorials (slug, title, summary, category, position, updated_at)
-		VALUES ($1, $2, $3, $4, $5, now())
+	err = tx.QueryRow(ctx, `
+		INSERT INTO tutorials (slug, title, summary, category, position, variables, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6::jsonb, now())
 		ON CONFLICT (slug) DO UPDATE
-		SET title = EXCLUDED.title, summary = EXCLUDED.summary,
-		    category = EXCLUDED.category, position = EXCLUDED.position, updated_at = now()
+		SET title = EXCLUDED.title, summary = EXCLUDED.summary, category = EXCLUDED.category,
+		    position = EXCLUDED.position, variables = EXCLUDED.variables, updated_at = now()
 		RETURNING id`,
-		t.Slug, t.Title, t.Summary, t.Category, t.Position).Scan(&id)
+		t.Slug, t.Title, t.Summary, t.Category, t.Position, string(varsJSON)).Scan(&id)
 	if err != nil {
 		return err
 	}

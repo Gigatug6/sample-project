@@ -116,3 +116,26 @@ h1, h2, h3 { line-height: 1.25; }
   .tutorial-layout { grid-template-columns: 1fr; }
   .toc { position: static; }
 }
+
+/* Preferences page */
+.prefs { display: flex; flex-direction: column; gap: 1rem; margin: 1.5rem 0; }
+.prefs fieldset { margin: 0; }
+.prefs legend { font-weight: 700; padding: 0 0.4rem; }
+.pref-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) auto; gap: 0.25rem 0.75rem;
+  align-items: center; padding: 0.4rem 0; border-bottom: 1px solid var(--border);
+}
+.pref-row:last-child { border-bottom: 0; }
+.pref-row label { display: flex; flex-direction: column; }
+.pref-row input {
+  padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--text); font: 0.9rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.pref-row input.invalid { border-color: var(--danger); }
+.pref-error { grid-column: 1 / -1; margin: 0; }
+.prefs-link { display: inline-block; margin-bottom: 0.5rem; }
+
+@media (max-width: 800px) {
+  .pref-row { grid-template-columns: 1fr auto; }
+  .pref-row label { grid-column: 1 / -1; }
+}

@@ -2,10 +2,10 @@
 title: Observe load balancing
 ---
 
-The `/api/health` endpoint returns the **hostname of the container** that answered, which is the container ID. Call it many times:
+The `/api/health` endpoint returns the **hostname of the container** that answered, which is the container ID. Call it many times from `{{manager}}` (port 80 is published on every node, including this one):
 
 ```bash
-for i in $(seq 1 12); do curl -s http://192.168.56.11/api/health; echo; done
+for i in $(seq 1 12); do curl -s http://127.0.0.1/api/health; echo; done
 ```
 
 You should see **three different hostnames** rotating. Compare with the running tasks:

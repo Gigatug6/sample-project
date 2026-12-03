@@ -42,6 +42,11 @@ func (a *API) Router() http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.RequireAuth(a.Auth))
 			r.Get("/auth/me", a.Me)
+
+			r.Get("/preferences", a.GetPreferences)
+			r.Put("/preferences", a.PutPreferences)
+			r.Delete("/preferences", a.DeleteAllPreferences)
+			r.Delete("/preferences/{key}", a.DeletePreference)
 		})
 	})
 	return r

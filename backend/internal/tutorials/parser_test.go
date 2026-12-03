@@ -1,6 +1,7 @@
 package tutorials
 
 import (
+	"strings"
 	"testing"
 	"testing/fstest"
 )
@@ -38,6 +39,56 @@ func TestLoadErrors(t *testing.T) {
 	for name, fsys := range cases {
 		if _, err := Load(fsys, "tutorials"); err == nil {
 			t.Errorf("%s: expected an error", name)
+		}
+	}
+}
+
+func TestVariables(t *testing.T) {
+	meta := "title: Demo\nvariables:\n  - key: manager\n    label: Manager\n    type: hostname\n    default: docker1\n"
+	step := func(body string) *fstest.MapFile {
+		return &fstest.MapFile{Data: []byte("---\ntitle: S\n---\n" + body)}
+	}
+
+	good := fstest.MapFS{
+		"tutorials/demo/tutorial.yml": {Data: []byte(meta)},
+		"tutorials/demo/01.md":        step("ssh {{manager}} and {{ .Go }} template stays"),
+	}
+	got, err := Load(good, "tutorials")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v := got[0].Variables; len(v) != 1 || v[0].Key != "manager" || v[0].Group != "General" {
+		t.Fatalf("unexpected variables: %+v", v)
+	}
+
+	bad := map[string]fstest.MapFS{
+		"undeclared placeholder": {"tutorials/demo/tutorial.yml": {Data: []byte(meta)}, "tutorials/demo/01.md": step("use {{typo}}")},
+		"invalid default":        {"tutorials/demo/tutorial.yml": {Data: []byte(strings.Replace(meta, "docker1", "Bad Name!", 1))}, "tutorials/demo/01.md": step("x")},
+		"unknown type":           {"tutorials/demo/tutorial.yml": {Data: []byte(strings.Replace(meta, "hostname", "banana", 1))}, "tutorials/demo/01.md": step("x")},
+		"duplicate key":          {"tutorials/demo/tutorial.yml": {Data: []byte(meta + "  - key: manager\n    label: Again\n    type: hostname\n    default: x\n")}, "tutorials/demo/01.md": step("x")},
+	}
+	for name, fsys := range bad {
+		if _, err := Load(fsys, "tutorials"); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+}
+
+func TestTypePatterns(t *testing.T) {
+	cases := []struct {
+		typ, val string
+		ok       bool
+	}{
+		{"hostname", "docker-1", true}, {"hostname", "Docker1", false}, {"hostname", "a b", false}, {"hostname", "a;rm", false},
+		{"ip", "192.168.100.3", true}, {"ip", "256.1.1.1", false}, {"ip", "1.2.3", false},
+		{"cidr", "192.168.100.0/24", true}, {"cidr", "192.168.100.0/33", false},
+		{"port", "8080", true}, {"port", "0", false}, {"port", "65536", false},
+		{"username", "giga", true}, {"username", "Root", false}, {"username", "a b", false},
+		{"text", "ok-value_1", true}, {"text", "$(id)", false}, {"text", "a b", false},
+	}
+	for _, c := range cases {
+		if got := typePatterns[c.typ].MatchString(c.val); got != c.ok {
+			t.Errorf("%s %q: got %v, want %v", c.typ, c.val, got, c.ok)
 		}
 	}
 }

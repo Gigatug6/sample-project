@@ -16,7 +16,7 @@ make init   # one-off: creates .env, resolves Go/Node dependencies inside contai
 make up     # builds and starts db + backend (hot reload) + frontend (Vite)
 ```
 
-Open <http://localhost:5173>. Tutorials are public; accounts exist for future features (progress tracking, admin, ...).
+Open <http://localhost:5173>. Tutorials are public; accounts exist for future features (progress tracking, admin, ...). Set your own host names, IPs and ports on the **Preferences** page: the tutorial commands follow (kept in a browser cookie, and saved on your account if you are logged in).
 
 | URL | What |
 | --- | --- |
@@ -45,3 +45,4 @@ docker-compose.yml  development stack
 - [Architecture](docs/architecture.md)
 - [Development workflow](docs/development.md)
 - [Adding a new tutorial](docs/adding-tutorials.md)
+- [VirtualBox lab reference](docs/virtualbox-lab.md) (network, VMs, port forwarding)
