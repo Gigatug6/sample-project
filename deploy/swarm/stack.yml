@@ -1,0 +1,95 @@
+# Production Swarm stack for the tutorial site.
+#
+# Prerequisites (see the "Docker Swarm" tutorial):
+#   - images pushed to the private registry on 127.0.0.1:5000
+#   - secrets "db_password" and "jwt_secret" created
+#   - one node labelled:  docker node update --label-add db=true <node>
+#
+# Deploy:
+#   TAG=1.0 docker stack deploy -c deploy/swarm/stack.yml tutorials
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tutorials
+      POSTGRES_USER: tutorials
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - app-net
+    stop_grace_period: 30s
+    deploy:
+      # Single instance on purpose: the data lives in a local volume, so the
+      # task is pinned to the node carrying the label db=true.
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.db == true
+      restart_policy:
+        condition: any
+
+  backend:
+    image: 127.0.0.1:5000/tutorials-backend:${TAG:-1.0}
+    environment:
+      DB_HOST: db
+      DB_NAME: tutorials
+      DB_USER: tutorials
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      # The lab serves plain HTTP. Set to "true" once TLS is in front of the site.
+      COOKIE_SECURE: "false"
+    secrets:
+      - db_password
+      - jwt_secret
+    networks:
+      - app-net
+    stop_grace_period: 15s
+    deploy:
+      replicas: 3
+      placement:
+        preferences:
+          - spread: node.id # spread replicas across nodes
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first # start the new task before stopping the old one
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+        order: start-first
+      restart_policy:
+        condition: any
+        delay: 5s
+
+  frontend:
+    image: 127.0.0.1:5000/tutorials-frontend:${TAG:-1.0}
+    ports:
+      - "80:80" # published on EVERY node through the routing mesh
+    networks:
+      - app-net
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+      restart_policy:
+        condition: any
+
+networks:
+  app-net:
+    driver: overlay
+
+volumes:
+  pgdata:
+
+secrets:
+  db_password:
+    external: true
+  jwt_secret:
+    external: true

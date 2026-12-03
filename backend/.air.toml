@@ -1,0 +1,15 @@
+root = "."
+tmp_dir = "/tmp/air"
+
+[build]
+  cmd = "go build -o /tmp/air/server ./cmd/server"
+  bin = "/tmp/air/server"
+  include_ext = ["go", "sql", "md", "yml"]
+  exclude_dir = ["tmp"]
+  # Polling is more reliable than inotify on bind mounts (WSL2, VirtualBox shares).
+  poll = true
+  poll_interval = 500
+  delay = 300
+
+[log]
+  time = false

@@ -1,0 +1,4 @@
+title: Build a Docker Swarm cluster on Debian VMs
+summary: Create three VirtualBox Debian VMs, form a Docker Swarm cluster and deploy this very website on it with replicas, secrets, rolling updates and failure recovery.
+category: Docker
+position: 1
